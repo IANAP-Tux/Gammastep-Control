@@ -1,0 +1,35 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Gammastep Control
+
+Files: *
+Copyright: 2026 Tom Kohler, to the extent applicable
+License: GPL-3+
+Comment:
+ Gammastep Control was conceived, directed, and tested by
+ Tom Kohler, with development assistance from OpenAI's ChatGPT.
+ .
+ The license applies to the extent that copyright and other
+ applicable rights exist.
+ .
+ Gammastep Control is an independent graphical frontend for
+ Gammastep and does not incorporate or distribute its source
+ code or executable.
+ .
+ The original Gammastep project is available at:
+ https://gitlab.com/chinstrap/gammastep
+
+License: GPL-3+
+ This program is free software: you can redistribute it
+ and/or modify it under the terms of the GNU General Public
+ License as published by the Free Software Foundation,
+ either version 3 of the License, or (at your option)
+ any later version.
+ .
+ This program is distributed in the hope that it will be
+ useful, but WITHOUT ANY WARRANTY; without even the implied
+ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
+ PURPOSE. See the GNU General Public License for more details.
+ .
+ On Debian-based systems, the complete text of the GNU General
+ Public License version 3 can be found in:
+ /usr/share/common-licenses/GPL-3

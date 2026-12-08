@@ -1,0 +1,55 @@
+.TH GAMMASTEP-CONTROL 1 "December 2026" "Gammastep Control 1.0.1"
+.SH NAME
+gammastep-control \- graphical screen color temperature and brightness control
+.SH SYNOPSIS
+.B gammastep-control
+.SH DESCRIPTION
+Gammastep Control is an independent graphical interface for
+Gammastep, designed for Linux desktop environments using X11.
+.PP
+The application provides adjustable screen color temperature
+and software-based brightness through a simple graphical interface.
+.SH FEATURES
+.IP \(bu 3
+Color temperature adjustment from 2500K to 6500K.
+.IP \(bu 3
+Brightness adjustment from 30% to 100%.
+.IP \(bu 3
+Daytime, Evening and Night presets.
+.IP \(bu 3
+Normal, Large and Extra Large interface sizes.
+.IP \(bu 3
+Automatic saving and restoration of preferences.
+.IP \(bu 3
+Display and preference status notifications.
+.IP \(bu 3
+Local operation without telemetry.
+.SH REQUIREMENTS
+Python 3, Tkinter, Gammastep and an X11 desktop session
+with RandR support.
+.PP
+Native Wayland sessions are not supported.
+.SH FILES
+.TP
+.I ~/.config/gammastep-control/settings.json
+Stores personal display and interface preferences.
+.SH NOTES
+Brightness adjustment is software-based and does not directly
+control the physical display backlight.
+.PP
+Other screen color adjustment applications may interfere
+with Gammastep Control.
+.PP
+Administrative privileges are not required to run the application.
+.SH AUTHOR
+Conceived, directed and tested by Tom Kohler.
+Developed with assistance from OpenAI's ChatGPT.
+.SH LICENSE
+GNU General Public License, version 3 or any later version.
+The software is provided without warranty.
+.SH SEE ALSO
+.BR gammastep (1)
+.PP
+Upstream Gammastep project:
+.UR https://gitlab.com/chinstrap/gammastep
+.UE

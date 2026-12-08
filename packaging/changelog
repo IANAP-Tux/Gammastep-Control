@@ -1,0 +1,21 @@
+gammastep-control (1.0.1) stable; urgency=low
+
+  * Improve preference validation and configuration reliability.
+  * Improve command execution, error handling and recovery.
+  * Add display and preference status notifications.
+  * Improve startup behavior.
+  * Document source code with comments and docstrings.
+  * Adopt the GPL-3.0-or-later license.
+  * Add copyright and package documentation.
+
+ -- Tom Kohler <ianap.tux@gmail.com>  Sat, 05 Dec 2026 13:53:00 -0500
+
+gammastep-control (1.0.0) stable; urgency=low
+
+  * Initial working version.
+  * Adjustable color temperature and brightness.
+  * Display presets and selectable interface sizes.
+  * Automatic preference saving and restoration.
+  * Desktop launcher and application icon.
+
+ -- Tom Kohler <ianap.tux@gmail.com>  Fri, 27 Nov 2026 07:11:00 -0500

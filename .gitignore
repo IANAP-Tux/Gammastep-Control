@@ -1,0 +1,18 @@
+# Generated Debian package build directories
+/build/
+/manual-build/
+
+# Generated Debian installers
+*.deb
+
+# Python-generated files
+__pycache__/
+*.pyc
+*.pyo
+
+# Local editor backup files
+*~
+*.swp
+
+# Local application preferences
+settings.json

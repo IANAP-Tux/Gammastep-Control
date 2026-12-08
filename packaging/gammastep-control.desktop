@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Gammastep Control
+Comment=Adjust screen color temperature and brightness
+Exec=gammastep-control
+Icon=gammastep-control
+Terminal=false
+Categories=Utility;
+Keywords=Screen;Brightness;Temperature;Night;Display;
+StartupNotify=true
