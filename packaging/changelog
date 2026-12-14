@@ -1,3 +1,18 @@
+gammastep-control (1.1.0) stable; urgency=low
+
+  * Add optional automatic restoration of display settings at login.
+  * Add a Restore settings at login checkbox.
+  * Add silent command-line restoration using --restore.
+  * Add scalable checkbox indicators for improved accessibility.
+  * Validate saved display settings before automatic restoration.
+  * Improve handling of missing, corrupted and invalid settings.
+  * Add safeguards against unintended startup file modification.
+  * Reject symbolic links during startup entry verification.
+  * Preserve compatibility with existing display preferences.
+  * Expand source code documentation and explanatory comments.
+
+ -- Tom Kohler <ianap.tux@gmail.com>  Sat, 12 Dec 2026 13:42:25 -0500
+
 gammastep-control (1.0.1) stable; urgency=low
 
   * Improve preference validation and configuration reliability.

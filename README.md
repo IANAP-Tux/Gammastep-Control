@@ -11,8 +11,17 @@ Adjust color temperature and brightness independently, select
 convenient presets, and choose an interface size that suits
 your display and personal preferences.
 
-Your preferences are automatically saved and restored the
-next time the application is launched.
+Your preferences are automatically saved and restored
+whenever you open the application.
+
+**New in version 1.1.0** — Restore your preferred screen
+color temperature and brightness automatically when you
+log in to your desktop.
+
+Simply check **Restore settings at login** and enjoy your
+preferred display settings every time you log in, without
+opening Gammastep Control or leaving a background application
+running.
 
 Developed and tested on Linux Mint 22 MATE.
 
@@ -48,8 +57,13 @@ resolutions and individual readability preferences.
   - Normal
   - Large
   - Extra Large
-- Automatic saving and restoration of user preferences.
-- Automatic application of saved display settings at startup.
+- Scalable checkbox for improved visibility and accessibility.
+- Automatic saving of personal display and interface preferences.
+- Restoration of saved display settings when opening the application.
+- Optional automatic restoration at desktop login.
+- Silent restoration without opening a graphical window.
+- Command-line restoration using `gammastep-control --restore`.
+- Startup file safeguards to protect unrelated entries.
 - Separate display adjustment and preference saving
   status notifications.
 - Error detection and recovery of the last successfully
@@ -66,7 +80,7 @@ running the X11 (Xorg) display server.
 
 ### Required Software
 
-- Python 3
+- Python 3.10 or later
 - Tkinter (python3-tk)
 - Gammastep
 - X11 with RandR support
@@ -98,28 +112,74 @@ application.
 
 ## Installation
 
-### Install the Debian Package
+### Download the Debian Package
 
-Download the Gammastep Control Debian package from the
-Releases section of this project's GitHub repository.
+Download the following file from the Releases section
+of this project's GitHub repository.
 
-Open a terminal in the directory containing the downloaded
-package and run:
+`gammastep-control_1.1.0_all.deb`
+
+### Verify the Download (Optional)
+
+You can verify that your downloaded installer matches
+the published release by checking its SHA-256 checksum.
+
+Open Terminal and run:
 
 ```bash
-sudo apt install ./gammastep-control_1.0.1_all.deb
+sha256sum ~/Downloads/gammastep-control_1.1.0_all.deb
 ```
 
-APT will install the required dependencies if they are
-not already present and are available from the configured
-software repositories.
+The expected SHA-256 checksum for version 1.1.0 is:
+
+```text
+167124e2a893104cd032c32a6b60cca703d5712f90e909f509486c87b0379382
+```
+
+The entire checksum should match exactly.
+
+If the checksums differ, do not install the package.
+Download it again from the official project release page
+and repeat the verification.
+
+### Install Using the Graphical Interface
+
+On Linux Mint:
+
+1. Open your Downloads folder.
+2. Double-click the downloaded `.deb` file.
+3. Select Install Package or the available upgrade option.
+4. Enter your password when prompted.
+5. Allow the installation to finish.
+
+### Install Using Terminal
+
+If the installer is in your Downloads folder, run:
+
+```bash
+sudo apt install ~/Downloads/gammastep-control_1.1.0_all.deb
+```
+
+APT will install any missing dependencies that are
+available from your configured software repositories.
+
+### Upgrading from Version 1.0.1
+
+There is no need to uninstall the previous version.
+
+Install the new Debian package using either method above.
+Your existing color temperature, brightness and interface
+size preferences are preserved during the upgrade.
+
+Automatic restoration at login is optional and must be
+enabled through the new checkbox.
 
 ### Launch the Application
 
-After installation, Gammastep Control can be launched
-from your desktop application menu under Utilities.
+Open Gammastep Control from your desktop application
+menu under Utilities.
 
-Alternatively, launch the application from a terminal:
+Alternatively, open Terminal and run:
 
 ```bash
 gammastep-control
@@ -128,30 +188,84 @@ gammastep-control
 Administrator privileges are not required to run the
 application.
 
+### Restore Settings at Login
+
+Gammastep Control can automatically restore your preferred
+screen color temperature and brightness whenever you log
+in to your desktop.
+
+To enable this feature:
+
+1. Open Gammastep Control.
+2. Adjust the temperature and brightness to your liking.
+3. Check **Restore settings at login**.
+4. Confirm that the green checkmark appears.
+5. Close the application.
+
+Your preferred display settings will be applied
+automatically the next time you log in.
+
+No application window opens during automatic restoration,
+and no continuously running background process is required.
+
+To disable this feature, simply uncheck
+**Restore settings at login**.
+
+Your saved preferences will be retained and applied
+whenever you manually open Gammastep Control.
+
+### Silent Command-Line Restoration
+
+Advanced users can apply their saved display settings
+without opening the graphical interface by running:
+
+```bash
+gammastep-control --restore
+```
+
+The command returns an exit status of 0 upon success
+or 1 if a handled restoration error occurs.
+
+### Linux Manual Page
+
+Gammastep Control includes a Linux manual page that
+can be accessed directly from Terminal.
+
+```bash
+man gammastep-control
+```
+
+Use the arrow keys to scroll through the documentation.
+Press **Q** to return to Terminal.
+
 ### Uninstall the Application
 
-To remove Gammastep Control, run:
+Before uninstalling Gammastep Control, open the application
+and uncheck **Restore settings at login** if enabled.
+
+This removes the automatic startup entry associated with
+your user account.
+
+If multiple users have enabled automatic restoration,
+each user should disable it before the application is removed.
+
+To uninstall the application, run:
 
 ```bash
 sudo apt remove gammastep-control
 ```
 
-Your personal preferences are retained in:
+Your personal preferences are retained in the following file:
 
 `~/.config/gammastep-control/settings.json`
 
-This allows your preferences to be restored if you
-reinstall the application later.
-
+This allows your previous preferences to be restored if
+you reinstall the application later.
 
 ## Documentation
 
 - [User Guide](USER-GUIDE.md)
 - [Development Guide](DEVELOPMENT.md)
-- [Debian Package Building Guide](BUILDING.md)
-- [Testing Results](TESTING.md)
-- [Version History](CHANGELOG.md)
-- [Open-Source License](LICENSE)
 
 ## Upstream Acknowledgment
 
@@ -212,6 +326,22 @@ the software are acknowledged.
 We believe that openly sharing knowledge and software
 benefits the entire community.
 
+## Learning from the Source Code
+
+Although Gammastep Control was developed as a practical
+desktop utility, considerable attention has been given to
+source code readability, explanatory comments and
+documentation.
+
+Those interested in learning Python may find it useful
+to explore how a working graphical application handles
+user interaction, preferences, error recovery, accessibility
+and Linux desktop integration.
+
+Readers are encouraged to study the code, experiment
+with it and discover how individual programming concepts
+work together in a complete application.
+
 ## A Personal Note from the Creator
 
 <img src="images/Tom-and-Tux.jpeg" alt="Tom hugging Tux, the Linux penguin" width="250">
@@ -244,27 +374,28 @@ This is my small way of giving something back.
 
 ## Project Status and Future Development
 
-Gammastep Control was developed to fulfill a specific
-need and is considered feature-complete for its
-intended purpose.
+Gammastep Control was originally developed to fulfill a
+personal need and has grown through everyday use, testing,
+and practical experience.
 
-My intention is to make this utility freely available
-to the Linux community and then move on to other
+My intention is to make this utility freely available to
+the Linux community while continuing to explore other
 software projects.
 
 Although I welcome feedback, suggestions, and reports
-of problems, I make no commitment to ongoing
-maintenance, future releases, or individual
-technical support.
+of problems, I make no commitment to ongoing maintenance,
+future releases, or individual technical support.
 
-The complete source code is available under the
-GNU General Public License, version 3 or later,
-allowing others to continue developing, improving,
-or adapting the application.
+Further improvements may be introduced as needs arise
+and time permits.
 
-It is my hope that, should others see potential
-beyond its current capabilities, they will feel
-encouraged to carry the project forward.
+The complete source code is available under the GNU General
+Public License, version 3 or later, allowing others to
+continue developing, improving, or adapting the application.
+
+It is my hope that, should others see potential beyond
+its current capabilities, they will feel encouraged to
+carry the project forward.
 
 ## License
 

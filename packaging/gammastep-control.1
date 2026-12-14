@@ -1,14 +1,32 @@
-.TH GAMMASTEP-CONTROL 1 "December 2026" "Gammastep Control 1.0.1"
+.TH GAMMASTEP-CONTROL 1 "December 2026" "Gammastep Control 1.1.0"
 .SH NAME
 gammastep-control \- graphical screen color temperature and brightness control
 .SH SYNOPSIS
 .B gammastep-control
+.RB [ \-\-restore ]
 .SH DESCRIPTION
 Gammastep Control is an independent graphical interface for
 Gammastep, designed for Linux desktop environments using X11.
 .PP
 The application provides adjustable screen color temperature
-and software-based brightness through a simple graphical interface.
+and software-based brightness through a graphical interface.
+.PP
+Display preferences are saved automatically and restored when
+the application is opened.
+.PP
+The optional Restore settings at login checkbox enables automatic
+restoration of saved display settings at desktop login without
+opening a graphical window or requiring a continuously running
+background process.
+.SH OPTIONS
+.TP
+.B \-\-restore
+Apply previously saved color temperature and brightness settings
+and exit without opening the graphical interface.
+.PP
+Missing or invalid display settings are rejected during silent
+restoration. Errors are reported to standard error without
+displaying graphical warning dialogs.
 .SH FEATURES
 .IP \(bu 3
 Color temperature adjustment from 2500K to 6500K.
@@ -19,26 +37,51 @@ Daytime, Evening and Night presets.
 .IP \(bu 3
 Normal, Large and Extra Large interface sizes.
 .IP \(bu 3
+Scalable checkbox indicators for improved accessibility.
+.IP \(bu 3
 Automatic saving and restoration of preferences.
+.IP \(bu 3
+Optional automatic restoration at desktop login.
 .IP \(bu 3
 Display and preference status notifications.
 .IP \(bu 3
 Local operation without telemetry.
 .SH REQUIREMENTS
-Python 3, Tkinter, Gammastep and an X11 desktop session
-with RandR support.
+Python 3.10 or later, Tkinter, Gammastep and an X11 desktop
+session with RandR support.
 .PP
 Native Wayland sessions are not supported.
 .SH FILES
 .TP
 .I ~/.config/gammastep-control/settings.json
 Stores personal display and interface preferences.
+.TP
+.I ~/.config/autostart/gammastep-control.desktop
+Enables optional automatic restoration at desktop login.
+Managed through the Restore settings at login checkbox.
+.SH EXIT STATUS
+When invoked with the
+.B \-\-restore
+option, the following exit codes apply:
+.TP
+.B 0
+Display settings restored successfully.
+.TP
+.B 1
+Restoration failed because of missing or invalid preferences,
+a Gammastep execution error or another handled failure.
 .SH NOTES
 Brightness adjustment is software-based and does not directly
 control the physical display backlight.
 .PP
 Other screen color adjustment applications may interfere
 with Gammastep Control.
+.PP
+Automatic restoration at login is optional and disabled
+by default for new installations.
+.PP
+Startup entry verification includes safeguards against
+unintended modification of unrelated files and symbolic links.
 .PP
 Administrative privileges are not required to run the application.
 .SH AUTHOR

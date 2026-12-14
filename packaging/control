@@ -1,10 +1,10 @@
 Package: gammastep-control
-Version: 1.0.1
+Version: 1.1.0
 Section: utils
 Priority: optional
 Architecture: all
-Installed-Size: 96
-Depends: python3, python3-tk, gammastep
+Installed-Size: 58
+Depends: python3 (>= 3.10), python3-tk, gammastep
 Maintainer: Tom Kohler <ianap.tux@gmail.com>
 Description: Graphical screen color temperature and brightness control
  Gammastep Control provides a simple graphical interface for
@@ -15,8 +15,11 @@ Description: Graphical screen color temperature and brightness control
   - Brightness adjustment from 30% to 100%
   - Daytime, Evening and Night presets
   - Three selectable interface sizes
-  - Automatic saving of personal preferences
-  - Automatic restoration of saved preferences
+  - Scalable checkbox for improved accessibility
+  - Automatic saving and restoration of preferences
+  - Optional automatic restoration at desktop login
+  - Silent restoration without opening a graphical window
+  - Startup file protection and preference validation
   - Display and preference status notifications
   - Error handling and recovery
   - Local operation without telemetry

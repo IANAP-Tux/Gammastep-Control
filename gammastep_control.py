@@ -28,7 +28,18 @@ temperature and brightness on Linux systems running X11.
 
 Provides adjustable temperature and brightness controls,
 daytime, evening and night presets, selectable interface
-sizes, and automatic preference saving.
+sizes, scalable controls, and automatic preference saving.
+
+Optional restoration at desktop login reapplies previously
+saved display settings without opening a graphical window
+or requiring a continuously running background process.
+
+Command-line operation:
+    --restore    Apply saved display settings and exit.
+                 Return 0 on success or 1 on a handled failure.
+
+Startup management includes checks to protect unrelated
+desktop entries and reject symbolic links.
 
 Uses Python's Tkinter library for the graphical interface
 and the external Gammastep executable for display adjustments.
@@ -36,8 +47,15 @@ and the external Gammastep executable for display adjustments.
 This application is an independent graphical frontend for
 Gammastep and does not include or modify Gammastep itself.
 
-Preferences are stored locally in:
+Local configuration files:
     ~/.config/gammastep-control/settings.json
+        Saved display and interface preferences.
+
+    ~/.config/autostart/gammastep-control.desktop
+        Optional desktop login restoration entry.
+
+Existing display preferences from version 1.0.1 remain
+compatible with this version.
 """
 
 # ---------------------------------------------------------------------
@@ -46,6 +64,7 @@ Preferences are stored locally in:
 
 import json
 import subprocess
+import sys
 import tempfile
 import tkinter as tk
 from pathlib import Path
@@ -63,10 +82,20 @@ GAMMASTEP_EXECUTABLE = "/usr/bin/gammastep"
 CONFIG_DIR = Path.home() / ".config" / "gammastep-control"
 SETTINGS_FILE = CONFIG_DIR / "settings.json"
 
+# Store the optional login restoration entry in the
+# current user's desktop autostart directory.
+AUTOSTART_DIR = Path.home() / ".config" / "autostart"
+AUTOSTART_FILE = AUTOSTART_DIR / "gammastep-control.desktop"
+
+
 
 # ---------------------------------------------------------------------
 # Runtime state
 # ---------------------------------------------------------------------
+
+# Restore saved display settings without opening the graphical
+# interface when invoked automatically at desktop login.
+RESTORE_MODE = sys.argv[1:] == ["--restore"]
 
 # Identifier of a scheduled display update, if one is pending.
 pending_update = None
@@ -218,6 +247,12 @@ def report_gammastep_error(message):
         message (str): Error message to display.
     """
     global last_reported_error
+
+    # During automatic login restoration, report errors to
+    # standard error without creating a graphical dialog.
+    if RESTORE_MODE:
+        print(f"Gammastep Control: {message}", file=sys.stderr)
+        return
 
     if message != last_reported_error:
         last_reported_error = message
@@ -574,6 +609,10 @@ def resize_interface():
     )
 
     interface_size_label.config(font=("Arial", round(10 * scale)))
+    update_checkbox_images(scale)
+    autostart_checkbox.config(
+        font=("Arial", round(10 * scale))
+    )
     interface_size_menu.config(font=("Arial", round(10 * scale)))
     interface_size_menu["menu"].config(font=("Arial", round(10 * scale)))
 
@@ -625,6 +664,419 @@ def change_interface_size(selected_size):
 # ---------------------------------------------------------------------
 # Graphical interface initialization
 # ---------------------------------------------------------------------
+
+# ---------------------------------------------------------------------
+# Automatic display restoration at desktop login
+# ---------------------------------------------------------------------
+
+def restore_at_login():
+    """
+    Restore saved display settings without creating a GUI.
+
+    Reject missing or invalid display preferences to avoid
+    applying unintended default settings at desktop login.
+
+    Do not modify the existing preferences file.
+
+    Returns:
+        bool: True if restoration succeeds, otherwise False.
+    """
+    try:
+        data = json.loads(
+            SETTINGS_FILE.read_text(encoding="utf-8")
+        )
+
+        if not isinstance(data, dict):
+            raise ValueError("Invalid settings format.")
+
+        temperature = data["temperature"]
+        brightness = data["brightness"]
+
+        # Unlike interactive startup, unattended restoration
+        # must not substitute defaults or round invalid values.
+        # Require exact slider increments and integer types.
+        # Explicit type checks also reject JSON boolean values.
+        if temperature != "Normal":
+            if (
+                type(temperature) is not int
+                or not 2500 <= temperature <= 6500
+                or temperature % 100 != 0
+            ):
+                raise ValueError("Invalid temperature.")
+
+        if (
+            type(brightness) is not int
+            or not 30 <= brightness <= 100
+            or brightness % 5 != 0
+        ):
+            raise ValueError("Invalid brightness.")
+
+    except (OSError, ValueError, KeyError) as error:
+        report_gammastep_error(
+            f"Cannot restore saved settings: {error}"
+        )
+        return False
+
+    # Restore normal color and full brightness using reset.
+    if temperature == "Normal" and brightness == 100:
+        return run_gammastep(["-m", "randr", "-x"])
+
+    # A reset would also restore full brightness. Use our
+    # neutral 6500K setting instead so reduced brightness
+    # can be applied independently.
+    if temperature == "Normal":
+        temperature = 6500
+
+    return run_gammastep([
+        "-m", "randr",
+        "-P",
+        "-O", str(temperature),
+        "-b", f"{brightness / 100:.2f}"
+    ])
+
+
+# Complete restoration before initializing Tkinter so that
+# desktop login does not create an application window.
+# Exit status 0 indicates success and 1 indicates a handled
+# failure, allowing external processes to check the result.
+if RESTORE_MODE:
+    sys.exit(0 if restore_at_login() else 1)
+
+
+# ---------------------------------------------------------------------
+# Automatic startup management
+# ---------------------------------------------------------------------
+
+def read_managed_autostart():
+    """
+    Read and verify the Gammastep Control startup entry.
+
+    Reject symbolic links, non-regular files and unrelated
+    startup entries to prevent unintended modification.
+
+    Return None when no startup entry exists.
+    """
+    import os
+    import stat
+
+    try:
+        # Refuse to follow a symbolic link at the final
+        # filename and avoid blocking on a named pipe.
+        # Open read-only because verification must never
+        # modify the existing startup entry.
+        descriptor = os.open(
+            AUTOSTART_FILE,
+            os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+        )
+    except FileNotFoundError:
+        return None
+    except OSError as error:
+        import errno
+
+        if error.errno == errno.ELOOP:
+            raise ValueError(
+                "The startup entry is a symbolic link.\n"
+                "For safety, Gammastep Control will not "
+                "modify or remove it."
+            ) from error
+        raise
+
+    # Inspect the actual opened file descriptor instead
+    # of performing a separate filename-based type check.
+    with os.fdopen(descriptor, "rb") as startup_file:
+        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+            raise ValueError("Startup entry is not a regular file.")
+
+        content = startup_file.read().decode("utf-8")
+
+    # Recognize the original unmarked development entry
+    # only when its complete contents match our template.
+    executable = Path(__file__).resolve()
+
+    legacy_entry = (
+        "[Desktop Entry]\n"
+        "Type=Application\n"
+        "Name=Gammastep Control\n"
+        "Comment=Restore saved screen color and brightness\n"
+        f'Exec="{executable}" --restore\n'
+        "Terminal=false\n"
+        "StartupNotify=false\n"
+    )
+
+    if content == legacy_entry:
+        return content
+
+    # Validate marked startup entries before allowing changes.
+    import configparser
+
+    # Preserve literal values and case-sensitive desktop
+    # entry keys when validating the startup configuration.
+    parser = configparser.ConfigParser(interpolation=None)
+    parser.optionxform = str
+
+    try:
+        parser.read_string(content)
+    except configparser.Error as error:
+        raise ValueError("Invalid startup file format.") from error
+
+    if parser.defaults() or not parser.has_section("Desktop Entry"):
+        raise ValueError("Unrecognized startup file.")
+
+    entry = parser["Desktop Entry"]
+
+    if (
+        entry.get("X-Gammastep-Control-Managed") != "true"
+        or entry.get("Type") != "Application"
+        or entry.get("Name") != "Gammastep Control"
+        or entry.get("Exec") != f'"{executable}" --restore'
+    ):
+        raise ValueError(
+            "An unrelated or modified startup file exists. "
+            "It will not be overwritten or removed."
+        )
+
+    return content
+
+
+def autostart_enabled():
+    """
+    Determine whether automatic restoration is enabled.
+
+    Check the user's desktop startup entry so the checkbox
+    reflects changes made outside Gammastep Control.
+    """
+    try:
+        content = read_managed_autostart()
+
+        if content is None:
+            return False
+
+        # Desktop startup managers may disable an entry
+        # without deleting it. Recognize common desktop
+        # environment flags when setting the checkbox state.
+        for line in content.splitlines():
+            setting = line.strip().lower()
+
+            if setting in (
+                "hidden=true",
+                "x-mate-autostart-enabled=false",
+                "x-gnome-autostart-enabled=false"
+            ):
+                return False
+
+        return "[Desktop Entry]" in content
+
+    except (OSError, ValueError):
+        return False
+
+
+def enable_autostart():
+    """
+    Enable automatic display restoration at desktop login.
+
+    Use the current program's absolute path so that both
+    development and installed versions can be tested.
+    """
+    executable = Path(__file__).resolve()
+
+    # Reject characters that require additional escaping
+    # or have special meaning in desktop Exec entries.
+    # Quoting the absolute path permits directory names
+    # containing ordinary spaces.
+    if any(c in str(executable) for c in '"`$\\%\n\r'):
+        raise ValueError("Unsupported startup executable path.")
+
+    entry = (
+        "[Desktop Entry]\n"
+        "Type=Application\n"
+        "X-Gammastep-Control-Managed=true\n"
+        "Name=Gammastep Control\n"
+        "Comment=Restore saved screen color and brightness\n"
+        f'Exec="{executable}" --restore\n'
+        "Terminal=false\n"
+        "StartupNotify=false\n"
+    )
+
+    # Create the user's startup directory if necessary.
+    # Write the complete entry to a temporary file in the
+    # same directory before making it available at login.
+    AUTOSTART_DIR.mkdir(parents=True, exist_ok=True)
+
+    temporary_path = None
+
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=AUTOSTART_DIR,
+            prefix=".gammastep-control-",
+            suffix=".tmp",
+            delete=False
+        ) as temporary_file:
+            temporary_path = Path(temporary_file.name)
+            temporary_file.write(entry)
+
+        # Verify existing entries before replacement.
+        # Create new entries without overwriting a file
+        # that appeared during startup file creation.
+        if read_managed_autostart() is None:
+            # A hard link creates the destination only if
+            # it does not already exist, avoiding accidental
+            # replacement during initial file creation.
+            AUTOSTART_FILE.hardlink_to(temporary_path)
+        else:
+            temporary_path.replace(AUTOSTART_FILE)
+
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
+
+
+def disable_autostart():
+    """
+    Disable automatic display restoration at desktop login.
+
+    Remove only the Gammastep Control startup entry.
+    Preserve all saved display and interface preferences.
+
+    A missing startup entry is already disabled and
+    therefore does not constitute an error.
+    """
+    # Verify the startup entry before removing it.
+    # Leave unrelated or unrecognized files untouched.
+    if read_managed_autostart() is not None:
+        AUTOSTART_FILE.unlink(missing_ok=True)
+
+
+def change_autostart():
+    """
+    Update automatic startup when the checkbox changes.
+
+    Report the result and restore the actual checkbox
+    state if the requested operation fails.
+    """
+    try:
+        if autostart_var.get():
+            enable_autostart()
+            message = "Restore at login enabled"
+        else:
+            disable_autostart()
+            message = "Restore at login disabled"
+
+        preferences_status_label.config(text=message)
+
+    except (OSError, ValueError) as error:
+        # Recheck the startup entry after a failure so
+        # the checkbox reflects the detected configuration
+        # rather than the unsuccessful requested change.
+        autostart_var.set(autostart_enabled())
+
+        preferences_status_label.config(
+            text="Startup preference not saved"
+        )
+
+        messagebox.showerror(
+            "Gammastep Control",
+            f"Could not update startup settings:\n{error}",
+            parent=root
+        )
+
+
+# ---------------------------------------------------------------------
+# Scalable checkbox indicator
+# ---------------------------------------------------------------------
+
+def create_checkbox_image(scale, checked=False):
+    """
+    Create a checkbox indicator matching the interface size.
+
+    Normal:      16 pixels
+    Large:       24 pixels
+    Extra Large: 32 pixels
+    """
+    # The standard Tkinter checkbox indicator remained
+    # small when the interface text was enlarged during
+    # testing. Custom images allow the indicator to scale
+    # with the text for improved visibility and accessibility.
+    size = round(16 * scale)
+    border = max(1, round(1.5 * scale))
+
+    image = tk.PhotoImage(width=size, height=size)
+
+    # Draw a dark border around a white interior.
+    image.put("#555555", to=(0, 0, size, size))
+    image.put(
+        "#FFFFFF",
+        to=(border, border, size - border, size - border)
+    )
+
+    if checked:
+        # Draw a green checkmark proportional to the square.
+        color = "#167326"
+        thickness = max(2, round(2 * scale))
+
+        # Express the checkmark's three control points as
+        # fractions of the image dimensions to preserve its
+        # shape at every supported interface size.
+        points = [
+            (0.22, 0.50),
+            (0.42, 0.70),
+            (0.78, 0.28)
+        ]
+
+        # Interpolate between consecutive points to draw
+        # the two strokes of the checkmark. Scale stroke
+        # thickness along with the indicator dimensions.
+        for start, end in zip(points, points[1:]):
+            for step in range(size + 1):
+                fraction = step / size
+
+                x = round(size * (
+                    start[0] + (end[0] - start[0]) * fraction
+                ))
+                y = round(size * (
+                    start[1] + (end[1] - start[1]) * fraction
+                ))
+
+                left = x - thickness // 2
+                top = y - thickness // 2
+
+                image.put(
+                    color,
+                    to=(left, top,
+                        left + thickness, top + thickness)
+                )
+
+    return image
+
+
+def update_checkbox_images(scale):
+    """
+    Resize both checkbox indicators to match the interface.
+
+    Retain references to prevent Tkinter from losing
+    the images during Python garbage collection.
+    """
+    unchecked = create_checkbox_image(scale, False)
+    checked = create_checkbox_image(scale, True)
+
+    autostart_checkbox.config(
+        # Replace the standard indicator while retaining
+        # Tkinter's checkbox state and event handling.
+        indicatoron=False,
+        image=unchecked,
+        selectimage=checked,
+        compound="left",
+        relief="flat",
+        offrelief="flat",
+        overrelief="flat",
+        selectcolor=autostart_checkbox.cget("background"),
+        padx=round(6 * scale)
+    )
+
+    autostart_checkbox.unchecked_image = unchecked
+    autostart_checkbox.checked_image = checked
+
 
 # Create the main application window.
 root = tk.Tk()
@@ -784,6 +1236,24 @@ interface_size_menu = tk.OptionMenu(
     command=change_interface_size
 )
 interface_size_menu.pack(pady=(0, 20))
+
+# ---------------------------------------------------------------------
+# Automatic restoration preference
+# ---------------------------------------------------------------------
+
+# Reflect the current desktop startup configuration.
+autostart_var = tk.BooleanVar(value=autostart_enabled())
+
+autostart_checkbox = tk.Checkbutton(
+    root,
+    text="Restore settings at login",
+    variable=autostart_var,
+    command=change_autostart,
+    font=("Arial", button_font_size)
+)
+autostart_checkbox.pack(pady=(0, 15))
+update_checkbox_images(ui_scale)
+
 
 # ---------------------------------------------------------------------
 # Status notifications
