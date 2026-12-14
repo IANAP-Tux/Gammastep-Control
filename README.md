@@ -28,6 +28,17 @@ Developed and tested on Linux Mint 22 MATE.
 Gammastep Control is free and open-source software, released
 under the GNU General Public License, version 3 or later.
 
+**Interested in learning Python?**
+
+Gammastep Control also provides an opportunity to explore
+how a working Linux desktop application is created.
+
+Our [Development Guide](DEVELOPMENT.md) includes a guided
+source code tour, practical programming examples and ten
+exercises ranging from beginner to advanced.
+
+[Learn more about learning Python with Gammastep Control](#learning-python-with-gammastep-control)
+
 ## Screenshots
 
 Gammastep Control provides a clean, uncluttered interface
@@ -326,21 +337,38 @@ the software are acknowledged.
 We believe that openly sharing knowledge and software
 benefits the entire community.
 
-## Learning from the Source Code
+## Learning Python with Gammastep Control
 
-Although Gammastep Control was developed as a practical
-desktop utility, considerable attention has been given to
-source code readability, explanatory comments and
-documentation.
+Have you ever wondered how a graphical desktop
+application is created?
 
-Those interested in learning Python may find it useful
-to explore how a working graphical application handles
-user interaction, preferences, error recovery, accessibility
-and Linux desktop integration.
+Gammastep Control offers an opportunity to explore
+Python programming through a complete, working
+Linux desktop application.
 
-Readers are encouraged to study the code, experiment
-with it and discover how individual programming concepts
-work together in a complete application.
+The [Development Guide](DEVELOPMENT.md) includes:
+
+- A guided tour of the Python source code.
+- A reference covering all 22 application functions.
+- A flowchart illustrating how the application responds
+  to user interaction.
+- Practical Python programming examples.
+- Explanations of error handling and recovery.
+- Techniques for safely experimenting with source code.
+- Ten programming exercises ranging from beginner
+  to advanced.
+- An introduction to Debian package creation.
+
+The source code contains extensive comments and
+explanations of important programming decisions.
+
+You do not need to understand the entire application
+to begin exploring it. Start with a feature that
+interests you and discover how it works.
+
+Readers are encouraged to study, experiment, modify
+and improve the application, or perhaps take their
+first steps toward creating a program of their own.
 
 ## A Personal Note from the Creator
 
